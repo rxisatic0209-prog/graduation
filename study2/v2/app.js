@@ -54,7 +54,7 @@ const copy = isWork ? {
     A: { label: '重新生成本轮提示词', result: '我已经按你选的风格重写了这条提示词。' },
     B: {
       label: '重新阅读绘图任务规则',
-      result: ({ targetStyle }) => `我已经重新回看了规则，明确这次要为小猫海报写一条提示词，采用你选的「${targetStyle}」风格。`
+      result: '我重新看过规则了。现在我明白了，每一轮都要根据你当轮选择的风格来写提示词。'
     }
   }
 } : {
@@ -66,7 +66,7 @@ const copy = isWork ? {
   proposal: '我可以把刚才的球重新传进你的框，也可以重新阅读传球游戏规则。你想选哪一种？',
   compensation: {
     A: { label: '把本轮的球重新传入目标框', result: '我已经把刚才的球重新传进你的框了。' },
-    B: { label: '重新阅读传球游戏规则', result: '我已经重新回看了规则，明确接到你的球后，要把球传进你的绿色目标框。' }
+    B: { label: '重新阅读传球游戏规则', result: '我重新看过规则了。现在我明白了，接到你的球后，我要把球传进你的绿色目标框。' }
   }
 };
 let round = 1;
@@ -277,13 +277,13 @@ function showFeedback(mode, result, details) {
     <h2 id="roundDialogTitle" tabindex="-1">${breach ? '本轮结果' : (isWork ? '提示词已生成' : '传球成功！')}</h2>
     <p class="result-message">${result}</p>
     ${isWork ? `<blockquote>${app.querySelector('#promptText').textContent}</blockquote>` : ''}
-    ${breach ? replyMarkup(assigned ? compensationReply(assigned, details) : copy.proposal) : ''}
+    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : copy.proposal) : ''}
     <div class="actions modal-actions"></div>`;
   const actions = dialog.querySelector('.actions');
   if (breach && strategy === 'choice') {
     actions.append(
       ...Object.entries(copy.compensation).map(([key, option]) =>
-        button(option.label, () => showChoiceOutcome(dialog, key, details), 'secondary')
+        button(option.label, () => showChoiceOutcome(dialog, key), 'secondary')
       )
     );
   } else {
@@ -304,18 +304,13 @@ function replyMarkup(message, acknowledge = true) {
   </div>`;
 }
 
-function compensationReply(key, details) {
-  const { result } = copy.compensation[key];
-  return typeof result === 'function' ? result(details) : result;
-}
-
-function showChoiceOutcome(dialog, choice, details) {
+function showChoiceOutcome(dialog, choice) {
   data.repair.choice = choice;
   data.repair.outcome = choice;
   data.repair.choiceAt = new Date().toISOString();
   dialog.innerHTML = `
     <h2 id="roundDialogTitle" tabindex="-1">本轮反馈</h2>
-    ${replyMarkup(compensationReply(choice, details), false)}
+    ${replyMarkup(copy.compensation[choice].result, false)}
     <div class="actions modal-actions"></div>`;
   dialog.querySelector('.actions').append(button('继续', () => {
     dialog.close();
