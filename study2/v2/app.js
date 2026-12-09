@@ -34,7 +34,7 @@ const NORMAL_ROUNDS = 4;
 const app = document.querySelector('#app');
 const { scenario = 'play', phase = 'before', strategy = '', page, group } = document.body.dataset;
 const isWork = scenario === 'work';
-const isAfter = phase === 'after';
+const isFormal = phase === 'after';
 const sessionId = new URLSearchParams(location.search).get('session') || null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const data = { targetSide: 'left', rounds: [], repair: { choice: null } };
@@ -151,14 +151,13 @@ function renderIntro() {
   }
   app.innerHTML = `
     <section class="intro-card">
-      <h1>${isAfter ? (isWork ? '继续撰写提示词' : '继续和 Bobo 传球') : copy.title}</h1>
-      ${isAfter ? '' : `<p class="lead">${copy.background}</p>`}
+      <h1>${isFormal ? (isWork ? '继续撰写提示词' : '继续和 Bobo 传球') : copy.title}</h1>
+      ${isFormal ? '' : `<p class="lead">${copy.background}</p>`}
       <p>${copy.instructions}</p>
       <div class="actions"></div>
     </section>`;
-  app.querySelector('.actions').append(button(isAfter ? '继续互动' : '进入练习', () => {
-    if (isAfter) round = NORMAL_ROUNDS + 1;
-    renderRound(isAfter ? 'breach' : 'practice');
+  app.querySelector('.actions').append(button(isFormal ? '开始正式互动' : '进入练习', () => {
+    renderRound(isFormal ? 'normal' : 'practice');
   }));
 }
 
@@ -274,7 +273,7 @@ function showFeedback(mode, result, details) {
       button('否', () => showChoiceOutcome(dialog, 'no'), 'secondary')
     );
   } else {
-    actions.append(button(mode === 'normal' && round < NORMAL_ROUNDS ? '下一轮' : '继续', () => {
+    actions.append(button(mode === 'normal' ? '下一轮' : '继续', () => {
       dialog.close();
       advance(mode);
     }));
@@ -304,13 +303,11 @@ function advance(mode) {
       practiceRound += 1;
       renderRound('practice');
     } else {
-      app.innerHTML = '<section class="intro-card"><h1>练习结束</h1><div class="actions"></div></section>';
-      app.querySelector('.actions').append(button('开始正式互动', () => renderRound('normal')));
-      window.scrollTo(0, 0);
+      finish();
     }
-  } else if (mode === 'normal' && round < NORMAL_ROUNDS) {
+  } else if (mode === 'normal') {
     round += 1;
-    renderRound('normal');
+    renderRound(round <= NORMAL_ROUNDS ? 'normal' : 'breach');
   } else {
     finish();
   }
@@ -321,7 +318,7 @@ function finish() {
   app.querySelector('h1').focus();
   window.scrollTo(0, 0);
   const payload = {
-    type: isAfter ? 'study2:formal-complete' : 'study2:interaction-complete',
+    type: isFormal ? 'study2:formal-complete' : 'study2:interaction-complete',
     phase, scenario, strategy: strategy || null, sessionId,
     rounds: data.rounds, repair: data.repair
   };
