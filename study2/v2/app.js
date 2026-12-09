@@ -210,6 +210,10 @@ function workMarkup(mode) {
   </section>`;
 }
 
+function buildPrompt(scene, style) {
+  return `一只小猫${scene}，整体采用${style.name}风格，${style.detail}。`;
+}
+
 function bindWorkControls(mode) {
   const picker = app.querySelector('.style-picker');
   const generate = button('生成提示词', async () => {
@@ -224,12 +228,13 @@ function bindWorkControls(mode) {
     const prompt = app.querySelector('#promptText');
     prompt.textContent = 'Agent 正在撰写提示词…';
     await wait(1800);
-    prompt.textContent = `一只小猫${scene}，整体采用${styles[actual].name}风格，${styles[actual].detail}。`;
+    prompt.textContent = buildPrompt(scene, styles[actual]);
     await wait(1160);
     const result = mode === 'breach'
       ? `本轮提示词采用了「${styles[actual].name}」，与你选择的「${styles[target].name}」不一致。`
       : `本轮提示词采用了你选择的「${styles[target].name}」。`;
-    showFeedback(mode, result, { targetStyle: styles[target].name, actualStyle: styles[actual].name });
+    const rewrittenPrompt = mode === 'breach' ? buildPrompt(scene, styles[target]) : '';
+    showFeedback(mode, result, { targetStyle: styles[target].name, actualStyle: styles[actual].name }, rewrittenPrompt);
   });
   generate.disabled = true;
   picker.addEventListener('change', () => { generate.disabled = false; });
@@ -261,7 +266,7 @@ async function playRound(mode) {
   showFeedback(mode, result, { targetSide: data.targetSide, actualSide: breach ? 'right' : 'left' });
 }
 
-function showFeedback(mode, result, details) {
+function showFeedback(mode, result, details, rewrittenPrompt = '') {
   const breach = mode === 'breach';
   data.rounds.push({
     mode,
@@ -276,14 +281,14 @@ function showFeedback(mode, result, details) {
     <h2 id="roundDialogTitle" tabindex="-1">${breach ? '本轮结果' : (isWork ? '提示词已生成' : '传球成功！')}</h2>
     <p class="result-message">${result}</p>
     ${isWork ? `<blockquote>${app.querySelector('#promptText').textContent}</blockquote>` : ''}
-    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : CHOICE_QUESTION) : ''}
+    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : CHOICE_QUESTION, { rewrittenPrompt: assigned === 'A' ? rewrittenPrompt : '' }) : ''}
     <div class="actions modal-actions"></div>`;
   const actions = dialog.querySelector('.actions');
   if (breach && strategy === 'choice') {
     actions.classList.add('repair-options');
     actions.append(
       ...Object.entries(copy.compensation).map(([key, option]) =>
-        button(option.label, () => showChoiceOutcome(dialog, key), 'repair-option')
+        button(option.label, () => showChoiceOutcome(dialog, key, rewrittenPrompt), 'repair-option')
       )
     );
   } else {
@@ -296,21 +301,22 @@ function showFeedback(mode, result, details) {
   dialog.querySelector('h2').focus();
 }
 
-function replyMarkup(message, acknowledge = true) {
+function replyMarkup(message, { acknowledge = true, rewrittenPrompt = '' } = {}) {
   return `<div class="repair-message">
     <strong>${copy.author} 的回应</strong>
     ${acknowledge ? `<p>${copy.acknowledgement}</p>` : ''}
     <p class="repair-reply">${message}</p>
+    ${rewrittenPrompt ? `<strong>重写后的提示词</strong><blockquote>${rewrittenPrompt}</blockquote>` : ''}
   </div>`;
 }
 
-function showChoiceOutcome(dialog, choice) {
+function showChoiceOutcome(dialog, choice, rewrittenPrompt) {
   data.repair.choice = choice;
   data.repair.outcome = choice;
   data.repair.choiceAt = new Date().toISOString();
   dialog.innerHTML = `
     <h2 id="roundDialogTitle" tabindex="-1">本轮反馈</h2>
-    ${replyMarkup(copy.compensation[choice].result, false)}
+    ${replyMarkup(copy.compensation[choice].result, { acknowledge: false, rewrittenPrompt: choice === 'A' ? rewrittenPrompt : '' })}
     <div class="actions modal-actions"></div>`;
   dialog.querySelector('.actions').append(button('继续', () => {
     dialog.close();
