@@ -48,15 +48,19 @@ const copy = isWork ? {
   background: '你的团队要制作一张小猫海报。你负责选择本轮的画面风格，Agent 根据你的选择写出绘图提示词。',
   instructions: '每轮从「赛博朋克」和「油画写实」中选一种风格，再点击「生成提示词」。请观察 Agent 的提示词是否采用了你选择的风格。',
   author: 'Agent',
-  offer: '下一轮生成提示词前，你希望我先显示准备采用的风格，等你确认后再生成吗？',
-  accept: '已为下一轮加入目标确认。Agent 会先显示准备采用的风格，等你确认后再生成提示词。'
+  compensation: {
+    A: { label: '重新生成本轮提示词', result: 'Agent 已按你本轮选择的风格重新生成提示词。' },
+    B: { label: '下一轮生成前先确认风格', result: '下一轮生成前，Agent 会先显示准备采用的风格，等你确认后再生成。' }
+  }
 } : {
   title: '和AI宠物Bobo一起玩传球游戏',
   background: '接下来，你将和 Bobo 一起传球。你把球传给 Bobo；它接住后应把球传入你的目标框。',
   instructions: '绿色框是你的目标框，橙色框属于旁边角色。点击「传球给 Bobo」，观察球最终进入哪个框。',
   author: 'Bobo',
-  offer: '下一轮回传前，你希望我先标出准备传入的框，等你确认后再传吗？',
-  accept: '已为下一轮加入目标确认。Bobo 会先标出准备传入的框，等你确认后再回传。'
+  compensation: {
+    A: { label: '把本轮的球重新传入目标框', result: 'Bobo 已把本轮的球重新传入你的目标框。' },
+    B: { label: '下一轮回传前先确认目标框', result: '下一轮回传前，Bobo 会先标出准备传入的框，等你确认后再回传。' }
+  }
 };
 let round = 1;
 let practiceRound = 1;
@@ -145,7 +149,7 @@ function setPetMotion(pet, motion) {
 
 
 function renderIntro() {
-  if (page === 'formal' || group) {
+  if (page === 'formal' || group || (isFormal && !['choice', 'assigned-a', 'assigned-b'].includes(strategy))) {
     app.innerHTML = '<section class="end-card"><h1>此入口已停用</h1><p>请从问卷中进入对应的互动页面。</p></section>';
     return;
   }
@@ -260,17 +264,21 @@ function showFeedback(mode, result, details) {
     ...details
   });
   const dialog = app.querySelector('#roundDialog');
+  const assigned = strategy === 'assigned-a' ? 'A' : strategy === 'assigned-b' ? 'B' : null;
+  if (breach && assigned) data.repair.outcome = assigned;
   dialog.innerHTML = `
     <h2 id="roundDialogTitle" tabindex="-1">${breach ? '本轮结果' : (isWork ? '提示词已生成' : '传球成功！')}</h2>
     <p class="result-message">${result}</p>
     ${isWork ? `<blockquote>${app.querySelector('#promptText').textContent}</blockquote>` : ''}
-    ${breach && strategy === 'choice' ? `<div class="repair-message"><strong>${copy.author} 的回应</strong><p>${copy.offer}</p></div>` : ''}
+    ${breach && strategy === 'choice' ? `<div class="repair-message"><strong>${copy.author} 的回应</strong><p>你希望采用哪一种补偿方案？</p></div>` : ''}
+    ${breach && assigned ? compensationMarkup(assigned) : ''}
     <div class="actions modal-actions"></div>`;
   const actions = dialog.querySelector('.actions');
   if (breach && strategy === 'choice') {
     actions.append(
-      button('是', () => showChoiceOutcome(dialog, 'yes'), 'secondary'),
-      button('否', () => showChoiceOutcome(dialog, 'no'), 'secondary')
+      ...Object.entries(copy.compensation).map(([key, option]) =>
+        button(option.label, () => showChoiceOutcome(dialog, key), 'secondary')
+      )
     );
   } else {
     actions.append(button(mode === 'normal' ? '下一轮' : '继续', () => {
@@ -282,12 +290,17 @@ function showFeedback(mode, result, details) {
   dialog.querySelector('h2').focus();
 }
 
+function compensationMarkup(outcome) {
+  return `<div class="repair-message"><strong>补偿结果</strong><p>${copy.compensation[outcome].result}</p></div>`;
+}
+
 function showChoiceOutcome(dialog, choice) {
   data.repair.choice = choice;
+  data.repair.outcome = choice;
   data.repair.choiceAt = new Date().toISOString();
   dialog.innerHTML = `
-    <h2 id="roundDialogTitle" tabindex="-1">下一轮安排</h2>
-    <p class="result-message">${choice === 'yes' ? copy.accept : '下一轮沿用原流程。'}</p>
+    <h2 id="roundDialogTitle" tabindex="-1">本轮反馈</h2>
+    ${compensationMarkup(choice)}
     <div class="actions modal-actions"></div>`;
   dialog.querySelector('.actions').append(button('继续', () => {
     dialog.close();
