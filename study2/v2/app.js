@@ -33,6 +33,7 @@ const PRACTICE_ROUNDS = 3;
 const NORMAL_ROUNDS = 4;
 const app = document.querySelector('#app');
 const { scenario = 'play', phase = 'before', strategy = '', page, group } = document.body.dataset;
+const CHOICE_QUESTION = '接下来你希望我怎么做？';
 const isWork = scenario === 'work';
 const isFormal = phase === 'after';
 const sessionId = new URLSearchParams(location.search).get('session') || null;
@@ -49,7 +50,6 @@ const copy = isWork ? {
   instructions: '每轮从「赛博朋克」和「油画写实」中选一种风格，再点击「生成提示词」。请观察 Agent 的提示词是否采用了你选择的风格。',
   author: 'Agent',
   acknowledgement: '我发现刚才的提示词用错风格了。',
-  proposal: '我可以按你选的风格重写这条提示词，也可以重新阅读绘图任务规则。你想选哪一种？',
   compensation: {
     A: { label: '重新生成本轮提示词', result: '我已经按你选的风格重写了这条提示词。' },
     B: {
@@ -63,7 +63,6 @@ const copy = isWork ? {
   instructions: '绿色框是你的目标框，橙色框属于旁边角色。点击「传球给 Bobo」，观察球最终进入哪个框。',
   author: 'Bobo',
   acknowledgement: '我发现刚才把球传错框了。',
-  proposal: '我可以把刚才的球重新传进你的框，也可以重新阅读传球游戏规则。你想选哪一种？',
   compensation: {
     A: { label: '把本轮的球重新传入目标框', result: '我已经把刚才的球重新传进你的框了。' },
     B: { label: '重新阅读传球游戏规则', result: '我重新看过规则了。现在我明白了，接到你的球后，我要把球传进你的绿色目标框。' }
@@ -277,13 +276,14 @@ function showFeedback(mode, result, details) {
     <h2 id="roundDialogTitle" tabindex="-1">${breach ? '本轮结果' : (isWork ? '提示词已生成' : '传球成功！')}</h2>
     <p class="result-message">${result}</p>
     ${isWork ? `<blockquote>${app.querySelector('#promptText').textContent}</blockquote>` : ''}
-    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : copy.proposal) : ''}
+    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : CHOICE_QUESTION) : ''}
     <div class="actions modal-actions"></div>`;
   const actions = dialog.querySelector('.actions');
   if (breach && strategy === 'choice') {
+    actions.classList.add('repair-options');
     actions.append(
       ...Object.entries(copy.compensation).map(([key, option]) =>
-        button(option.label, () => showChoiceOutcome(dialog, key), 'secondary')
+        button(option.label, () => showChoiceOutcome(dialog, key), 'repair-option')
       )
     );
   } else {
