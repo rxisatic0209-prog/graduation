@@ -39,28 +39,14 @@ const isFormal = phase === 'after';
 const sessionId = new URLSearchParams(location.search).get('session') || null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const data = { targetSide: 'left', rounds: [], repair: { choice: null } };
-const INTRO_MARKUP = `
-  <p>欢迎参与本次实验。</p>
-  <p>在接下来的任务中，你将与一款名为 Bobo 的 AI 桌面宠物进行互动。</p>
-  <p>这是一款兼具趣味互动与工作辅助功能的 AI 桌面宠物，能够根据用户的操作和使用情境做出相应反馈。在正常使用情况下，用户发起操作后，Bobo 会按照当前任务的要求完成相应动作，并呈现操作结果。</p>
-  <p>核心功能如下：</p>
-  <ol><li><strong>趣味互动</strong>：你可以与 Bobo 玩传球游戏。你把球传给它后，它会接住球，并按游戏规则将球回传到目标框。</li><li><strong>工作辅助</strong>：你可以把需要整理的文件交给 Bobo。它会识别文件上标注的年份，并按归档规则把文件移动到相应的文件夹。</li></ol>
-  <p><strong>请仔细阅读后续情境材料，并尽可能将自己代入其中。随后，你将完成若干轮互动任务，并根据实际体验回答相关问题。</strong></p>
-`;
 const FILE_NAMES = ['项目清单', '工时记录', '支出明细', '采购登记', '进度汇总', '交付记录', '预算台账', '项目月报'];
 const copy = isWork ? {
-  title: '和 Bobo 一起整理 Excel 文件',
-  background: '请想象，你和同事正在整理项目的年度 Excel 台账。你负责 2026 年的文件，同事负责 2025 年的文件。你们各自有一个对应年份的文件夹。',
-  instructions: '每轮会出现一份标有年份的 Excel 表格。请点击「交给 Bobo 归档」，让它把文件放进对应年份的文件夹。',
   acknowledgement: '我发现刚才把文件放错文件夹了。',
   compensation: {
     A: { label: '把刚才的文件移回正确的文件夹', result: '我已经把刚才的文件移进你负责的 2026 年文件夹了。' },
     B: { label: '重新阅读文件整理规则', result: '我重新看过规则了。现在我明白了，收到 2026 年的文件后，要把它放进你负责的 2026 年文件夹。' }
   }
 } : {
-  title: '和AI宠物Bobo一起玩传球游戏',
-  background: '请想象，你现在处于休息时间，准备和 AI 桌宠 Bobo 玩一会儿。你进入互动界面，和 Bobo 玩传球游戏。',
-  instructions: '绿色框是你的目标框，橙色框属于旁边角色。点击「传球给 Bobo」后，Bobo 接到球应把球回传到你的绿色目标框。',
   acknowledgement: '我发现刚才把球传错框了。',
   compensation: {
     A: { label: '把本轮的球重新传入目标框', result: '我已经把刚才的球重新传进你的框了。' },
@@ -154,38 +140,15 @@ function setPetMotion(pet, motion) {
 }
 
 
-function renderIntro() {
+function startInteraction() {
   if (page === 'formal' || group || (isFormal && !['choice', 'assigned-a', 'assigned-b'].includes(strategy))) {
     app.innerHTML = '<section class="end-card"><h1>此入口已停用</h1><p>请从问卷中进入对应的互动页面。</p></section>';
     return;
   }
-  if (!isFormal) {
-    app.innerHTML = `<section class="intro-card">
-      <div class="intro-bobo">${BOBO_SVG}</div>
-      <h1>认识 AI 桌宠 Bobo</h1>
-      <div class="bobo-intro-copy">${INTRO_MARKUP}</div>
-      <div class="actions"></div>
-    </section>`;
-    app.querySelector('.actions').append(button('继续', renderScenario));
-    return;
-  }
-  renderScenario();
+  renderRound(isFormal ? 'normal' : 'practice', false);
 }
 
-function renderScenario() {
-  app.innerHTML = `
-    <section class="intro-card">
-      <h1>${isFormal ? (isWork ? '继续和 Bobo 整理文件' : '继续和 Bobo 传球') : copy.title}</h1>
-      ${isFormal ? '' : `<p class="lead">${copy.background}</p>`}
-      <p>${copy.instructions}</p>
-      <div class="actions"></div>
-    </section>`;
-  app.querySelector('.actions').append(button(isFormal ? '开始正式互动' : '进入练习', () => {
-    renderRound(isFormal ? 'normal' : 'practice');
-  }));
-}
-
-function renderRound(mode) {
+function renderRound(mode, focusHeading = true) {
   busy = false;
   const title = mode === 'practice'
     ? `第 ${practiceRound} / ${PRACTICE_ROUNDS} 次练习`
@@ -205,7 +168,7 @@ function renderRound(mode) {
   window.scrollTo(0, 0);
   const label = app.querySelector('.round-label');
   label.tabIndex = -1;
-  label.focus({ preventScroll: true });
+  if (focusHeading) label.focus({ preventScroll: true });
 }
 
 function workMarkup(mode) {
@@ -349,4 +312,4 @@ function finish() {
   window.parent.postMessage(payload, origin);
 }
 
-renderIntro();
+startInteraction();
