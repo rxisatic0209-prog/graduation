@@ -509,3 +509,5 @@ h2 { margin-bottom: 12px; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; }
 .btn.repair-option:focus-visible {
   outline-color: #264f95;
 }
+
+.bobo-intro-copy li { margin-bottom: 8px; color: #3d4a62; line-height: 1.8; }

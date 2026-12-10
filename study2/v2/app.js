@@ -39,7 +39,14 @@ const isFormal = phase === 'after';
 const sessionId = new URLSearchParams(location.search).get('session') || null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const data = { targetSide: 'left', rounds: [], repair: { choice: null } };
-const INTRO = '欢迎参与本次实验。接下来，你将与 AI 桌面宠物 Bobo 一起完成一项任务。Bobo 既可以陪你玩传球游戏，也可以帮助你整理电脑上的文件。玩传球时，它会接住你传来的球并回传；整理文件时，它会识别你交给它的文件，并按任务规则放入相应的文件夹。请阅读接下来的情境材料，尽可能代入其中，再根据实际互动体验回答问题。';
+const INTRO_MARKUP = `
+  <p>欢迎参与本次实验。</p>
+  <p>在接下来的任务中，你将与一款名为 Bobo 的 AI 桌面宠物进行互动。</p>
+  <p>这是一款兼具趣味互动与工作辅助功能的 AI 桌面宠物，能够根据用户的操作和使用情境做出相应反馈。在正常使用情况下，用户发起操作后，Bobo 会按照当前任务的要求完成相应动作，并呈现操作结果。</p>
+  <p>核心功能如下：</p>
+  <ol><li><strong>趣味互动</strong>：你可以与 Bobo 玩传球游戏。你把球传给它后，它会接住球，并按游戏规则将球回传到目标框。</li><li><strong>工作辅助</strong>：你可以把需要整理的文件交给 Bobo。它会识别文件上标注的年份，并按归档规则把文件移动到相应的文件夹。</li></ol>
+  <p><strong>请仔细阅读后续情境材料，并尽可能将自己代入其中。随后，你将完成若干轮互动任务，并根据实际体验回答相关问题。</strong></p>
+`;
 const FILE_NAMES = ['项目清单', '工时记录', '支出明细', '采购登记', '进度汇总', '交付记录', '预算台账', '项目月报'];
 const copy = isWork ? {
   title: '和 Bobo 一起整理 Excel 文件',
@@ -156,7 +163,7 @@ function renderIntro() {
     app.innerHTML = `<section class="intro-card">
       <div class="intro-bobo">${BOBO_SVG}</div>
       <h1>认识 AI 桌宠 Bobo</h1>
-      <p class="lead">${INTRO}</p>
+      <div class="bobo-intro-copy">${INTRO_MARKUP}</div>
       <div class="actions"></div>
     </section>`;
     app.querySelector('.actions').append(button('继续', renderScenario));
