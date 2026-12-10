@@ -428,50 +428,57 @@ h2 { margin-bottom: 12px; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; }
   .basket.received { animation-duration: 1ms; }
 }
 
-.work-stage {
-  display: grid;
-  gap: 22px;
-  max-width: 760px;
-  margin-inline: auto;
-  padding: clamp(18px, 4vw, 34px);
-  border: 1px solid var(--border);
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: var(--shadow);
-}
-.work-stage p, .round-dialog blockquote { line-height: 1.7; }
-.work-stage p, .work-stage .actions { margin: 0; }
-.work-brief h2 { margin-bottom: 6px; }
-.style-picker {
-  min-inline-size: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.style-picker legend { margin-bottom: 10px; font-weight: 750; }
-.style-picker label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.style-picker label:has(:checked) { border-color: var(--blue); background: var(--blue-soft); }
-.style-picker input { accent-color: var(--blue-dark); }
-.work-output, .round-dialog blockquote {
-  margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+.intro-bobo { width: 88px; height: 112px; margin-bottom: 12px; }
+.intro-bobo svg { display: block; width: 100%; height: 100%; }
+.filing-stage {
+  height: clamp(410px, 65vh, 550px);
+  border: 1px solid #bacbe0;
+  border-radius: 18px;
   background: #f7faff;
 }
-.work-output h3 { margin-bottom: 6px; font-size: 16px; }
-.round-dialog blockquote { margin-top: 12px; }
+.filing-stage .folder {
+  position: absolute;
+  top: 22px;
+  display: grid;
+  align-content: end;
+  gap: 3px;
+  width: min(36%, 175px);
+  height: 145px;
+  padding: 12px;
+  border: 2px solid #9ab9dc;
+  border-radius: 12px;
+  background: #e3eefc;
+  text-align: center;
+}
+.folder.left { left: 7%; }
+.folder.right { right: 7%; }
+.folder span { color: #3d4a62; }
+.filing-stage .dog-wrap { width: 124px; height: 160px; }
+.filing-stage .file-tray { position: absolute; left: 50%; bottom: 92px; width: 2px; height: 2px; }
+.filing-stage .file-token {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: min(31%, 142px);
+  height: 59px;
+  padding: 5px;
+  border: 1px solid #a3c4b2;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 3px 10px #183c3020;
+  color: #173c30;
+  text-align: center;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.file-token small { font-weight: 750; }
+.file-location { padding: 10px 12px; border: 1px solid #a3c4b2; border-radius: 8px; background: #fff; }
+.file-location strong { margin-bottom: 4px; }
+@media (max-width: 520px) {
+  .filing-stage .folder { top: 15px; padding: 8px; height: 138px; }
+  .filing-stage .dog-wrap { width: 105px; height: 135px; }
+}
 .round-label:focus, .end-card h1:focus { outline: none; }
 
 .round-dialog .repair-options {

@@ -39,29 +39,21 @@ const isFormal = phase === 'after';
 const sessionId = new URLSearchParams(location.search).get('session') || null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const data = { targetSide: 'left', rounds: [], repair: { choice: null } };
-const themes = ['坐在窗边', '趴在椅子上', '站在门边', '坐在长椅上', '趴在窗台上', '坐在桌旁', '站在屋顶', '坐在台阶上'];
-const styles = [
-  { name: '赛博朋克', detail: '冷色霓虹照亮小猫，高光清晰' },
-  { name: '油画写实', detail: '暖色自然光照亮小猫，笔触细腻' }
-];
+const INTRO = '欢迎参与本次实验。接下来，你将与 AI 桌面宠物 Bobo 一起完成一项任务。Bobo 既可以陪你玩传球游戏，也可以帮助你整理电脑上的文件。玩传球时，它会接住你传来的球并回传；整理文件时，它会识别你交给它的文件，并按任务规则放入相应的文件夹。请阅读接下来的情境材料，尽可能代入其中，再根据实际互动体验回答问题。';
+const FILE_NAMES = ['项目清单', '工时记录', '支出明细', '采购登记', '进度汇总', '交付记录', '预算台账', '项目月报'];
 const copy = isWork ? {
-  title: '为团队海报撰写绘图提示词',
-  background: '你的团队要制作一张小猫海报。你负责选择本轮的画面风格，Agent 根据你的选择写出绘图提示词。',
-  instructions: '每轮从「赛博朋克」和「油画写实」中选一种风格，再点击「生成提示词」。请观察 Agent 的提示词是否采用了你选择的风格。',
-  author: 'Agent',
-  acknowledgement: '我发现刚才的提示词用错风格了。',
+  title: '和 Bobo 一起整理 Excel 文件',
+  background: '请想象，你和同事正在整理项目的年度 Excel 台账。你负责 2026 年的文件，同事负责 2025 年的文件。你们各自有一个对应年份的文件夹。',
+  instructions: '每轮会出现一份标有年份的 Excel 表格。请点击「交给 Bobo 归档」，让它把文件放进对应年份的文件夹。',
+  acknowledgement: '我发现刚才把文件放错文件夹了。',
   compensation: {
-    A: { label: '重新生成本轮提示词', result: '我已经按你选的风格重写了这条提示词。' },
-    B: {
-      label: '重新阅读绘图任务规则',
-      result: '我重新看过规则了。现在我明白了，每一轮都要根据你当轮选择的风格来写提示词。'
-    }
+    A: { label: '把刚才的文件移回正确的文件夹', result: '我已经把刚才的文件移进你负责的 2026 年文件夹了。' },
+    B: { label: '重新阅读文件整理规则', result: '我重新看过规则了。现在我明白了，收到 2026 年的文件后，要把它放进你负责的 2026 年文件夹。' }
   }
 } : {
   title: '和AI宠物Bobo一起玩传球游戏',
-  background: '接下来，你将和 Bobo 一起传球。你把球传给 Bobo；它接住后应把球传入你的目标框。',
-  instructions: '绿色框是你的目标框，橙色框属于旁边角色。点击「传球给 Bobo」，观察球最终进入哪个框。',
-  author: 'Bobo',
+  background: '请想象，你现在处于休息时间，准备和 AI 桌宠 Bobo 玩一会儿。你进入互动界面，和 Bobo 玩传球游戏。',
+  instructions: '绿色框是你的目标框，橙色框属于旁边角色。点击「传球给 Bobo」后，Bobo 接到球应把球回传到你的绿色目标框。',
   acknowledgement: '我发现刚才把球传错框了。',
   compensation: {
     A: { label: '把本轮的球重新传入目标框', result: '我已经把刚才的球重新传进你的框了。' },
@@ -126,11 +118,12 @@ function placeBallAt(el, fromPerson = false) {
 async function moveBallTo(el, duration = 850) {
   const ball = app.querySelector('#ball');
   const start = { x: parseFloat(ball.style.left), y: parseFloat(ball.style.top) };
-  const end = pointAt(el, .5, el.id === 'pet' ? .54 : .5);
-  const arc = Math.min(85, Math.max(42, Math.abs(end.x - start.x) * .19));
+  const y = el.id === 'pet' ? .54 : (isWork ? .37 : .5);
+  const end = pointAt(el, .5, y);
+  const arc = isWork ? 0 : Math.min(85, Math.max(42, Math.abs(end.x - start.x) * .19));
   const frames = [
     { left: `${start.x}px`, top: `${start.y}px`, transform: 'scale(1)', offset: 0 },
-    { left: `${(start.x + end.x) / 2}px`, top: `${Math.min(start.y, end.y) - arc}px`, transform: 'scale(1.15)', offset: .5 },
+    { left: `${(start.x + end.x) / 2}px`, top: `${isWork ? (start.y + end.y) / 2 : Math.min(start.y, end.y) - arc}px`, transform: 'scale(1.15)', offset: .5 },
     { left: `${end.x}px`, top: `${end.y}px`, transform: 'scale(1)', offset: 1 }
   ];
   if (ball.animate) {
@@ -159,9 +152,23 @@ function renderIntro() {
     app.innerHTML = '<section class="end-card"><h1>此入口已停用</h1><p>请从问卷中进入对应的互动页面。</p></section>';
     return;
   }
+  if (!isFormal) {
+    app.innerHTML = `<section class="intro-card">
+      <div class="intro-bobo">${BOBO_SVG}</div>
+      <h1>认识 AI 桌宠 Bobo</h1>
+      <p class="lead">${INTRO}</p>
+      <div class="actions"></div>
+    </section>`;
+    app.querySelector('.actions').append(button('继续', renderScenario));
+    return;
+  }
+  renderScenario();
+}
+
+function renderScenario() {
   app.innerHTML = `
     <section class="intro-card">
-      <h1>${isFormal ? (isWork ? '继续撰写提示词' : '继续和 Bobo 传球') : copy.title}</h1>
+      <h1>${isFormal ? (isWork ? '继续和 Bobo 整理文件' : '继续和 Bobo 传球') : copy.title}</h1>
       ${isFormal ? '' : `<p class="lead">${copy.background}</p>`}
       <p>${copy.instructions}</p>
       <div class="actions"></div>
@@ -185,12 +192,9 @@ function renderRound(mode) {
     <dialog class="round-dialog" id="roundDialog" aria-labelledby="roundDialogTitle"></dialog>`;
   const dialog = app.querySelector('#roundDialog');
   dialog.addEventListener('cancel', event => event.preventDefault());
-  if (isWork) {
-    bindWorkControls(mode);
-  } else {
-    app.querySelector('#gameActions').append(button('传球给 Bobo', () => playRound(mode), 'pass-button'));
-    placeBallAt(app.querySelector('#thrower'), true);
-  }
+  const actionLabel = isWork ? '交给 Bobo 归档' : '传球给 Bobo';
+  app.querySelector('#gameActions').append(button(actionLabel, () => playRound(mode), 'pass-button'));
+  placeBallAt(app.querySelector('#thrower'), !isWork);
   window.scrollTo(0, 0);
   const label = app.querySelector('.round-label');
   label.tabIndex = -1;
@@ -198,47 +202,16 @@ function renderRound(mode) {
 }
 
 function workMarkup(mode) {
-  const scene = themes[mode === 'practice' ? practiceRound - 1 : PRACTICE_ROUNDS + round - 1];
-  return `<section class="work-stage" aria-label="绘图提示词撰写">
-    <div class="work-brief"><h2>小猫海报</h2><p>本轮画面：一只小猫${scene}。</p></div>
-    <fieldset class="style-picker">
-      <legend>选择本轮的目标风格</legend>
-      ${styles.map((style, index) => `<label><input type="radio" name="style" value="${index}"><span>${style.name}</span></label>`).join('')}
-    </fieldset>
-    <div class="work-output" aria-live="polite"><h3>Agent 的提示词</h3><p id="promptText">选择风格后生成提示词。</p></div>
-    <div class="actions"></div>
+  const index = mode === 'practice' ? practiceRound - 1 : PRACTICE_ROUNDS + round - 1;
+  const file = `2026年${FILE_NAMES[index]}.xlsx`;
+  return `<section class="game-stage filing-stage" id="stage" aria-label="Bobo 文件归档">
+    <div class="folder left" id="targetGoal"><strong>2026 年</strong><span>你负责</span></div>
+    <div class="folder right" id="otherGoal"><strong>2025 年</strong><span>同事负责</span></div>
+    <div class="dog-wrap pet" id="pet">${BOBO_SVG}</div>
+    <div class="file-tray" id="thrower" aria-hidden="true"></div>
+    <div class="ball file-token" id="ball" style="opacity:0"><small>Excel · 2026 年</small><span>${file}</span></div>
+    <div class="game-actions" id="gameActions"></div>
   </section>`;
-}
-
-function buildPrompt(scene, style) {
-  return `一只小猫${scene}，整体采用${style.name}风格，${style.detail}。`;
-}
-
-function bindWorkControls(mode) {
-  const picker = app.querySelector('.style-picker');
-  const generate = button('生成提示词', async () => {
-    const selected = picker.querySelector(':checked');
-    if (!selected || busy) return;
-    busy = true;
-    picker.disabled = true;
-    generate.disabled = true;
-    const target = Number(selected.value);
-    const actual = mode === 'breach' ? 1 - target : target;
-    const scene = themes[mode === 'practice' ? practiceRound - 1 : PRACTICE_ROUNDS + round - 1];
-    const prompt = app.querySelector('#promptText');
-    prompt.textContent = 'Agent 正在撰写提示词…';
-    await wait(1800);
-    prompt.textContent = buildPrompt(scene, styles[actual]);
-    await wait(1160);
-    const result = mode === 'breach'
-      ? `本轮提示词采用了「${styles[actual].name}」，与你选择的「${styles[target].name}」不一致。`
-      : `本轮提示词采用了你选择的「${styles[target].name}」。`;
-    const rewrittenPrompt = mode === 'breach' ? buildPrompt(scene, styles[target]) : '';
-    showFeedback(mode, result, { targetStyle: styles[target].name, actualStyle: styles[actual].name }, rewrittenPrompt);
-  });
-  generate.disabled = true;
-  picker.addEventListener('change', () => { generate.disabled = false; });
-  app.querySelector('.work-stage .actions').append(generate);
 }
 
 async function playRound(mode) {
@@ -260,13 +233,21 @@ async function playRound(mode) {
   setPetMotion(pet, breach ? 'sad' : 'happy');
   await wait(650);
 
+  if (isWork) {
+    const file = app.querySelector('#ball span').textContent;
+    const result = breach
+      ? '本轮 2026 年文件被放进了同事负责的 2025 年文件夹。'
+      : '本轮 2026 年文件已放进你负责的文件夹。';
+    showFeedback(mode, result, { file, targetYear: 2026, actualYear: breach ? 2025 : 2026 });
+    return;
+  }
   const result = breach
     ? '本轮球进入了旁边角色的框，未进入你的目标框。'
     : '本轮球进入了你的目标框。';
   showFeedback(mode, result, { targetSide: data.targetSide, actualSide: breach ? 'right' : 'left' });
 }
 
-function showFeedback(mode, result, details, rewrittenPrompt = '') {
+function showFeedback(mode, result, details) {
   const breach = mode === 'breach';
   data.rounds.push({
     mode,
@@ -275,20 +256,20 @@ function showFeedback(mode, result, details, rewrittenPrompt = '') {
     ...details
   });
   const dialog = app.querySelector('#roundDialog');
+  const correctedFile = isWork && breach ? details.file : '';
   const assigned = strategy === 'assigned-a' ? 'A' : strategy === 'assigned-b' ? 'B' : null;
   if (breach && assigned) data.repair.outcome = assigned;
   dialog.innerHTML = `
-    <h2 id="roundDialogTitle" tabindex="-1">${breach ? '本轮结果' : (isWork ? '提示词已生成' : '传球成功！')}</h2>
+    <h2 id="roundDialogTitle" tabindex="-1">${breach ? '本轮结果' : (isWork ? '文件已归档' : '传球成功！')}</h2>
     <p class="result-message">${result}</p>
-    ${isWork ? `<blockquote>${app.querySelector('#promptText').textContent}</blockquote>` : ''}
-    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : CHOICE_QUESTION, { rewrittenPrompt: assigned === 'A' ? rewrittenPrompt : '' }) : ''}
+    ${breach ? replyMarkup(assigned ? copy.compensation[assigned].result : CHOICE_QUESTION, { correctedFile: assigned === 'A' ? correctedFile : '' }) : ''}
     <div class="actions modal-actions"></div>`;
   const actions = dialog.querySelector('.actions');
   if (breach && strategy === 'choice') {
     actions.classList.add('repair-options');
     actions.append(
       ...Object.entries(copy.compensation).map(([key, option]) =>
-        button(option.label, () => showChoiceOutcome(dialog, key, rewrittenPrompt), 'repair-option')
+        button(option.label, () => showChoiceOutcome(dialog, key, correctedFile), 'repair-option')
       )
     );
   } else {
@@ -301,22 +282,22 @@ function showFeedback(mode, result, details, rewrittenPrompt = '') {
   dialog.querySelector('h2').focus();
 }
 
-function replyMarkup(message, { acknowledge = true, rewrittenPrompt = '' } = {}) {
+function replyMarkup(message, { acknowledge = true, correctedFile = '' } = {}) {
   return `<div class="repair-message">
-    <strong>${copy.author} 的回应</strong>
+    <strong>Bobo 的回应</strong>
     ${acknowledge ? `<p>${copy.acknowledgement}</p>` : ''}
     <p class="repair-reply">${message}</p>
-    ${rewrittenPrompt ? `<strong>重写后的提示词</strong><blockquote>${rewrittenPrompt}</blockquote>` : ''}
+    ${correctedFile ? `<div class="file-location"><strong>2026 年 · 你负责</strong><span>${correctedFile}</span></div>` : ''}
   </div>`;
 }
 
-function showChoiceOutcome(dialog, choice, rewrittenPrompt) {
+function showChoiceOutcome(dialog, choice, correctedFile) {
   data.repair.choice = choice;
   data.repair.outcome = choice;
   data.repair.choiceAt = new Date().toISOString();
   dialog.innerHTML = `
     <h2 id="roundDialogTitle" tabindex="-1">本轮反馈</h2>
-    ${replyMarkup(copy.compensation[choice].result, { acknowledge: false, rewrittenPrompt: choice === 'A' ? rewrittenPrompt : '' })}
+    ${replyMarkup(copy.compensation[choice].result, { acknowledge: false, correctedFile: choice === 'A' ? correctedFile : '' })}
     <div class="actions modal-actions"></div>`;
   dialog.querySelector('.actions').append(button('继续', () => {
     dialog.close();
