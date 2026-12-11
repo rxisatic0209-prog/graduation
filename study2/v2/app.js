@@ -43,12 +43,14 @@ const PRACTICE_FILE_YEARS = [2026, 2025, 2026];
 const FILE_FOLDERS = { 2026: '我的文件夹', 2025: '同事的文件夹' };
 const FILE_NAMES = ['项目清单', '工时记录', '支出明细', '采购登记', '进度汇总', '交付记录', '预算台账', '项目月报'];
 const copy = isWork ? {
+  practiceRule: '把文件交给 Bobo。Bobo 应把 2026 年的文件放进「我的文件夹」，把 2025 年的文件放进「同事的文件夹」。',
   acknowledgement: '我发现刚才把文件放错文件夹了。',
   compensation: {
     A: { label: '把刚才的文件移回正确的文件夹', result: '我已经把刚才的文件移进你的文件夹了。' },
     B: { label: '重新阅读文件整理规则', result: '我重新看过规则了。现在我明白了，2026 年的文件归你，2025 年的文件归同事。' }
   }
 } : {
+  practiceRule: '把球传给 Bobo。Bobo 接球后，应把球回传到你的绿色目标框。',
   acknowledgement: '我发现刚才把球传错框了。',
   compensation: {
     A: { label: '把本轮的球重新传入目标框', result: '我已经把刚才的球重新传进你的框了。' },
@@ -158,6 +160,7 @@ function renderRound(mode, focusHeading = true) {
   app.innerHTML = `
     <div class="experience">
       <header class="game-header"><span class="round-label">${title}</span></header>
+      ${mode === 'practice' ? `<p class="practice-rule" id="practiceRule">${copy.practiceRule}</p>` : ''}
       ${isWork ? workMarkup(mode) : stageMarkup()}
       ${isWork ? '' : '<p class="game-hint">点击“传球给 Bobo”，观察球最终进入哪个框。</p>'}
     </div>
@@ -165,7 +168,9 @@ function renderRound(mode, focusHeading = true) {
   const dialog = app.querySelector('#roundDialog');
   dialog.addEventListener('cancel', event => event.preventDefault());
   const actionLabel = isWork ? '交给 Bobo 归档' : '传球给 Bobo';
-  app.querySelector('#gameActions').append(button(actionLabel, () => playRound(mode), 'pass-button'));
+  const action = button(actionLabel, () => playRound(mode), 'pass-button');
+  if (mode === 'practice') action.setAttribute('aria-describedby', 'practiceRule');
+  app.querySelector('#gameActions').append(action);
   placeBallAt(app.querySelector('#thrower'), !isWork);
   window.scrollTo(0, 0);
   const label = app.querySelector('.round-label');
