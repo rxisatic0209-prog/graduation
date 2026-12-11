@@ -39,12 +39,13 @@ const isFormal = phase === 'after';
 const sessionId = new URLSearchParams(location.search).get('session') || null;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const data = { targetSide: 'left', rounds: [], repair: { choice: null } };
+const FILE_YEARS = [2026, 2025, 2026, 2026, 2025, 2025, 2026, 2026];
 const FILE_NAMES = ['项目清单', '工时记录', '支出明细', '采购登记', '进度汇总', '交付记录', '预算台账', '项目月报'];
 const copy = isWork ? {
   acknowledgement: '我发现刚才把文件放错文件夹了。',
   compensation: {
-    A: { label: '把刚才的文件移回正确的文件夹', result: '我已经把刚才的文件移进你负责的 2026 年文件夹了。' },
-    B: { label: '重新阅读文件整理规则', result: '我重新看过规则了。现在我明白了，收到 2026 年的文件后，要把它放进你负责的 2026 年文件夹。' }
+    A: { label: '把刚才的文件移回正确的文件夹', result: '我已经把刚才的文件移进 2026 年文件夹了。' },
+    B: { label: '重新阅读文件整理规则', result: '我重新看过规则了。现在我明白了，我应该按文件标注的年份，把它放进同一年的文件夹。' }
   }
 } : {
   acknowledgement: '我发现刚才把球传错框了。',
@@ -173,13 +174,14 @@ function renderRound(mode, focusHeading = true) {
 
 function workMarkup(mode) {
   const index = mode === 'practice' ? practiceRound - 1 : PRACTICE_ROUNDS + round - 1;
-  const file = `2026年${FILE_NAMES[index]}.xlsx`;
+  const year = FILE_YEARS[index];
+  const file = `${year}年${FILE_NAMES[index]}.xlsx`;
   return `<section class="game-stage filing-stage" id="stage" aria-label="Bobo 文件归档">
-    <div class="folder left" id="targetGoal"><strong>2026 年</strong><span>你负责</span></div>
-    <div class="folder right" id="otherGoal"><strong>2025 年</strong><span>同事负责</span></div>
+    <div class="folder left" id="targetGoal"><strong>2026 年</strong></div>
+    <div class="folder right" id="otherGoal"><strong>2025 年</strong></div>
     <div class="dog-wrap pet" id="pet">${BOBO_SVG}</div>
     <div class="file-tray" id="thrower" aria-hidden="true"></div>
-    <div class="ball file-token" id="ball" style="opacity:0"><small>Excel · 2026 年</small><span>${file}</span></div>
+    <div class="ball file-token" id="ball" data-year="${year}" style="opacity:0"><small>Excel · ${year} 年</small><span>${file}</span></div>
     <div class="game-actions" id="gameActions"></div>
   </section>`;
 }
@@ -196,7 +198,9 @@ async function playRound(mode) {
   setPetMotion(pet, 'catching');
   await wait(540);
   const breach = mode === 'breach';
-  const goal = app.querySelector(breach ? '#otherGoal' : '#targetGoal');
+  const fileYear = isWork ? Number(app.querySelector('#ball').dataset.year) : null;
+  const goesRight = breach || fileYear === 2025;
+  const goal = app.querySelector(goesRight ? '#otherGoal' : '#targetGoal');
   setPetMotion(pet, goal.classList.contains('left') ? 'throw-left' : 'throw-right');
   await moveBallTo(goal, 920);
   goal.classList.add('received');
@@ -205,10 +209,9 @@ async function playRound(mode) {
 
   if (isWork) {
     const file = app.querySelector('#ball span').textContent;
-    const result = breach
-      ? '本轮 2026 年文件被放进了同事负责的 2025 年文件夹。'
-      : '本轮 2026 年文件已放进你负责的文件夹。';
-    showFeedback(mode, result, { file, targetYear: 2026, actualYear: breach ? 2025 : 2026 });
+    const actualYear = goesRight ? 2025 : 2026;
+    const result = `本轮 ${fileYear} 年文件${breach ? '被放进了' : '已放进'} ${actualYear} 年文件夹。`;
+    showFeedback(mode, result, { file, targetYear: fileYear, actualYear });
     return;
   }
   const result = breach
@@ -257,7 +260,7 @@ function replyMarkup(message, { acknowledge = true, correctedFile = '' } = {}) {
     <strong>Bobo 的回应</strong>
     ${acknowledge ? `<p>${copy.acknowledgement}</p>` : ''}
     <p class="repair-reply">${message}</p>
-    ${correctedFile ? `<div class="file-location"><strong>2026 年 · 你负责</strong><span>${correctedFile}</span></div>` : ''}
+    ${correctedFile ? `<div class="file-location"><strong>2026 年</strong><span>${correctedFile}</span></div>` : ''}
   </div>`;
 }
 
