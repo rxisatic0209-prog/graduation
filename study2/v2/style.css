@@ -97,14 +97,14 @@ h2 { margin-bottom: 12px; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; }
   isolation: isolate;
   border: 5px solid #376ab9;
   border-radius: 8px;
-  background: #05070b;
+  background: #164171 url("win7-desktop.png") center / cover no-repeat;
   box-shadow: var(--shadow);
 }
 .game-stage::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 42%, rgba(70, 120, 200, .12), transparent 45%);
+  background: rgba(8, 22, 46, .22);
   pointer-events: none;
 }
 .basket {
@@ -432,7 +432,6 @@ h2 { margin-bottom: 12px; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; }
   height: clamp(410px, 65vh, 550px);
   border: 1px solid #bacbe0;
   border-radius: 18px;
-  background: #f7faff;
 }
 .filing-stage .folder {
   position: absolute;
@@ -506,16 +505,4 @@ h2 { margin-bottom: 12px; font-size: clamp(24px, 4vw, 34px); line-height: 1.2; }
 }
 .btn.repair-option:focus-visible {
   outline-color: #264f95;
-}
-
-.practice-rule {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--ink);
-  font-size: 1rem;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
 }
